@@ -767,7 +767,9 @@ Deno.serve(async (req: Request) => {
   if (insertErr) {
     return json(200, {
       ok: false,
-      error: "신청 오류: " + insertErr.message,
+      error: insertErr.code === "23P01"
+        ? "선택하신 시간에 다른 예약이 먼저 완료되었습니다. 다른 시간을 선택해 주세요."
+        : "신청 오류: " + insertErr.message,
     });
   }
 
