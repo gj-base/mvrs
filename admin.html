@@ -2680,10 +2680,7 @@
         const sb = getSupabase();
         if (mode === 'time') {
           const conflictResult = await sb
-            .from('reservations')
-            .select('reservation_time, reservation_duration_minutes, person_info')
-            .eq('reservation_date', dval)
-            .neq('status', '반려');
+            .rpc('calendar_occupied_slots', { p_dates: [dval] });
           if (conflictResult.error) throw conflictResult.error;
           var toMins = function (value) {
             var match = /^(\d{2}):(\d{2})/.exec(String(value || ''));
@@ -2694,12 +2691,10 @@
           var conflictCount = (conflictResult.data || []).filter(function (row) {
             var reservationStart = toMins(row.reservation_time);
             if (reservationStart == null) return false;
-            var pi = row.person_info && typeof row.person_info === 'object' ? row.person_info : {};
-            var duration = Number(row.reservation_duration_minutes) === 60 || Number(pi.reservation_duration_minutes) === 60 ? 60 : 30;
-            return reservationStart < blockEnd && reservationStart + duration > blockStart;
+            return reservationStart < blockEnd && reservationStart + 30 > blockStart;
           }).length;
           if (conflictCount > 0 && !window.confirm(
-            '선택한 시간대와 겹치는 기존 예약이 ' + conflictCount + '건 있습니다.\n' +
+            '선택한 시간대에 이미 예약된 30분 구간이 ' + conflictCount + '개 있습니다.\n' +
             '기존 예약은 자동 취소되지 않으며 신규 예약만 제한됩니다.\n\n그래도 등록할까요?'
           )) {
             return;
@@ -2795,13 +2790,11 @@
         dayMaxEventRows: 7,
         events: async function(info, successCallback, failureCallback) {
           const sb = getSupabase();
-          let q = sb
-            .from('reservations')
-            .select('id, created_at, reservation_date, reservation_time, company_name, branch_id, company_id, car_number_1, car_number_2, material_info, vehicle_count, contact, visitor_email, person_info, vehicle_tonnage, vehicle_tonnage_2, reservation_duration_minutes, duration_mode, status, status_notification_sent, branches(name), companies(name)');
-          if (!showRejectedReservations) {
-            q = q.neq('status', '반려');
-          }
-          const { data, error } = await q;
+          const { data: result, error } = await sb.functions.invoke('admin-manage-public-settings', {
+            body: { action: 'reservation_calendar', admin_secret: adminNotifySecretSession,
+              start_date: info.startStr.slice(0, 10), end_date: info.endStr.slice(0, 10), include_rejected: showRejectedReservations }
+          });
+          const data = result && result.rows;
           if (error) {
             alert("데이터 로드 오류: " + error.message);
             failureCallback(error);
@@ -2954,11 +2947,10 @@
       setStatusActionLoading(true, '예약 상태를 변경하는 중입니다…');
       try {
         const sb = getSupabase();
-        const { data: updRows, error } = await sb
-          .from('reservations')
-          .update({ status: newStatus })
-          .eq('id', currentEvent.id)
-          .select('id, status');
+        const { data: result, error } = await sb.functions.invoke('admin-manage-public-settings', {
+          body: { action: 'reservation_status', admin_secret: adminNotifySecretSession, reservation_id: currentEvent.id, status: newStatus }
+        });
+        const updRows = result && result.rows;
 
         if (error) {
           alert('상태 변경 오류: ' + error.message);

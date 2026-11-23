@@ -3031,14 +3031,6 @@
       return y + '년 ' + (m < 10 ? '0' : '') + m + '월 ' + (day < 10 ? '0' : '') + day + '일 (' + DAY_NAMES[w] + '요일)';
     }
 
-    function getReservationDurationFromRow(row) {
-      // 신규 스키마 우선: 전용 컬럼 사용
-      if (Number(row.reservation_duration_minutes) === 60) return 60;
-      // 하위 호환: 기존 person_info(JSON)에 저장된 값
-      var p = row.person_info;
-      if (p && typeof p === 'object' && Number(p.reservation_duration_minutes) === 60) return 60;
-      return 30;
-    }
 
     function windowsOverlappingBooking(startSlot, durationMins) {
       var sm = slotStartToMinutes(startSlot);
@@ -3060,8 +3052,7 @@
       SLOT_WINDOWS.forEach(function (s) { occupancy[s] = 0; });
       (rows || []).forEach(function (row) {
         var t = String(row.reservation_time || '').trim().substring(0, 5);
-        var dur = getReservationDurationFromRow(row);
-        windowsOverlappingBooking(t, dur).forEach(function (w) {
+        windowsOverlappingBooking(t, 30).forEach(function (w) {
           if (occupancy[w] !== undefined) occupancy[w] = 1;
         });
       });
@@ -3356,10 +3347,7 @@
       try {
         const sb = getSupabase();
         const { data, error } = await sb
-          .from('reservations')
-          .select('id, reservation_time, car_number_1, car_number_2, reservation_duration_minutes, person_info')
-          .eq('reservation_date', date)
-          .neq('status', '반려');
+          .rpc('calendar_occupied_slots', { p_dates: [date], p_edit_id: isUserEditMode ? editReservationId : null });
 
         if (error) {
           grid.innerHTML = '';
@@ -3369,13 +3357,7 @@
           return;
         }
 
-        var slotRows = data || [];
-        if (isUserEditMode && editReservationId) {
-          slotRows = slotRows.filter(function (r) {
-            return String(r.id) !== String(editReservationId);
-          });
-        }
-        const occupancy = buildOccupancyFromRows(slotRows);
+        const occupancy = buildOccupancyFromRows(data || []);
         const durationMins = getSelectedDurationMinutes();
 
         let available = BOOKABLE_SLOTS.filter(function (s) {
@@ -3763,28 +3745,6 @@
           hideBookingLoader();
           alert((allowData && allowData.error) ? allowData.error : '이 환경에서는 예약을 진행할 수 없습니다.');
           return;
-        }
-
-        setLoaderMainMessage('예약 중복 여부를 확인하는 중입니다...');
-        const companyIdNum = parseInt(companyIdRaw, 10);
-        if (!isUserEditMode) {
-          const { data: dupRows, error: dupErr } = await sb
-            .from('reservations')
-            .select('id')
-            .eq('reservation_date', date)
-            .eq('company_id', companyIdNum)
-            .neq('status', '반려')
-            .limit(1);
-          if (dupErr) {
-            hideBookingLoader();
-            alert('예약 중복 확인 오류: ' + (dupErr.message || String(dupErr)));
-            return;
-          }
-          if (dupRows && dupRows.length > 0) {
-            hideBookingLoader();
-            alert('이미 해당 날짜에 동일 업체 예약 신청 내역이 존재합니다. (1일 1회 제한)');
-            return;
-          }
         }
 
         var submitBody = {

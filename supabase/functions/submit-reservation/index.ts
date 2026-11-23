@@ -556,7 +556,7 @@ Deno.serve(async (req: Request) => {
     return json(200, { ok: false, error: deadlineErrorMessage("submit_or_update") });
   }
 
-  const { data: dupCompany, error: dupErr } = await sb
+  const { data: dupCompany, error: dupErr } = await sbAdmin
     .from("reservations")
     .select("id")
     .eq("reservation_date", date)
@@ -639,7 +639,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const [slotCheckResult, timeBlockResult] = await Promise.all([
-    sb
+    sbAdmin
       .from("reservations")
       .select(
         "reservation_time, car_number_1, car_number_2, reservation_duration_minutes, person_info",
@@ -716,7 +716,7 @@ Deno.serve(async (req: Request) => {
     return json(200, { ok: false, error: "개인정보 암호화 처리 오류: " + msg });
   }
 
-  const { data: dupBeforeInsert, error: dupInsErr } = await sb
+  const { data: dupBeforeInsert, error: dupInsErr } = await sbAdmin
     .from("reservations")
     .select("id")
     .eq("reservation_date", date)

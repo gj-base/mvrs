@@ -1501,12 +1501,6 @@
         return h * 60 + m;
       }
 
-      function getReservationDurationFromRow(row) {
-        if (Number(row.reservation_duration_minutes) === 60) return 60;
-        var p = row.person_info;
-        if (p && typeof p === 'object' && Number(p.reservation_duration_minutes) === 60) return 60;
-        return 30;
-      }
 
       function windowsOverlappingBooking(startSlot, durationMins) {
         var sm = slotStartToMinutes(startSlot);
@@ -1528,8 +1522,7 @@
         SLOT_WINDOWS.forEach(function (s) { occupancy[s] = 0; });
         (rows || []).forEach(function (row) {
           var t = String(row.reservation_time || '').trim().substring(0, 5);
-          var dur = getReservationDurationFromRow(row);
-          windowsOverlappingBooking(t, dur).forEach(function (w) {
+          windowsOverlappingBooking(t, 30).forEach(function (w) {
             if (occupancy[w] !== undefined) occupancy[w] = 1;
           });
         });
@@ -1753,10 +1746,7 @@
         if (utilEl) utilEl.textContent = '…';
         clearFinderSlotsUi();
         getSupabase()
-          .from('reservations')
-          .select('reservation_date,reservation_time,reservation_duration_minutes,person_info')
-          .eq('reservation_date', nextY)
-          .neq('status', '반려')
+          .rpc('calendar_occupied_slots', { p_dates: [nextY] })
           .then(function (r) {
             if (r.error) {
               dateEl.textContent = formatYmdLong(nextY);
@@ -1838,10 +1828,7 @@
           var dates = fiveDates.map(function (dt) { return toYMD(dt); });
 
           var r3 = await sb
-            .from('reservations')
-            .select('reservation_date,reservation_time,reservation_duration_minutes,person_info')
-            .in('reservation_date', dates)
-            .neq('status', '반려');
+            .rpc('calendar_occupied_slots', { p_dates: dates });
           if (r3.error) throw r3.error;
           reservationsByDate = {};
           (r3.data || []).forEach(function (row) {

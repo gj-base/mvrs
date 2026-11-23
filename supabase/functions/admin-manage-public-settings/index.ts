@@ -142,6 +142,29 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
+    if (action === "reservation_calendar") {
+      const start = str(body.start_date);
+      const end = str(body.end_date);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end <= start) {
+        return json(400, { error: "Invalid calendar date range" });
+      }
+      let query = sb.from("reservations")
+        .select("id, created_at, reservation_date, reservation_time, company_name, branch_id, company_id, car_number_1, car_number_2, material_info, vehicle_count, contact, visitor_email, person_info, vehicle_tonnage, vehicle_tonnage_2, reservation_duration_minutes, duration_mode, status, status_notification_sent, branches(name), companies(name)")
+        .gte("reservation_date", start).lt("reservation_date", end);
+      if (body.include_rejected !== true) query = query.neq("status", "반려");
+      const { data, error } = await query;
+      if (error) throw error;
+      return json(200, { rows: data });
+    }
+    if (action === "reservation_status") {
+      const id = positiveBigint(body.reservation_id);
+      const status = str(body.status);
+      if (!id || !["승인", "반려"].includes(status)) return json(400, { error: "Invalid reservation status" });
+      const { data, error } = await sb.from("reservations").update({ status }).eq("id", id).select("id, status");
+      if (error) throw error;
+      return json(200, { rows: data });
+    }
+
     if (action === "company_create") {
       const name = str(body.name).slice(0, 200);
       const businessRegistrationNo = normalizeBusinessRegistrationNo(body.business_registration_no);
