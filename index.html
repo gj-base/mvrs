@@ -230,6 +230,18 @@
       background: #fafbfc;
     }
 
+    #reservationChangeNotice {
+      width: min(94vw, 860px);
+      border: 0;
+      border-radius: 12px;
+      padding: 16px;
+      color: #193453;
+    }
+    #reservationChangeNotice::backdrop { background: rgba(15, 31, 50, .65); }
+    #reservationChangeNotice h2 { font-size: 1.2rem; margin: 0 0 12px; }
+    #reservationChangeNotice object { display: block; width: 100%; height: 66vh; height: 66dvh; }
+    #reservationChangeNotice form { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+
     .site-notice-modal-text {
       white-space: pre-wrap;
       font-size: 1.05rem;
@@ -1137,6 +1149,18 @@
     </div>
   </div>
 
+  <dialog id="reservationChangeNotice" aria-labelledby="reservationChangeTitle">
+    <h2 id="reservationChangeTitle">계근대 환입 사전예약 방식 변경 안내</h2>
+    <object data="assets/reservation-change.pdf#view=FitH" type="application/pdf" aria-label="계근대 환입 사전예약 방식 변경 안내문">
+      <p>아래 ‘PDF 열기’를 눌러 안내문을 확인해 주세요.</p>
+    </object>
+    <form method="dialog">
+      <a href="assets/reservation-change.pdf" target="_blank" rel="noopener">PDF 열기 (새 창)</a>
+      <button type="submit" class="btn btn-primary" autofocus>닫기</button>
+    </form>
+  </dialog>
+  <script>document.getElementById('reservationChangeNotice').showModal();</script>
+
   <div id="siteNoticeModal" class="safety-rules-modal-root site-notice-dialog" role="dialog" aria-modal="true" aria-labelledby="siteNoticeModalTitle" aria-hidden="true">
     <div class="safety-rules-modal-backdrop" data-site-notice-dismiss="1" tabindex="-1"></div>
     <div class="safety-rules-modal-panel">
@@ -1213,7 +1237,14 @@
       });
     })();
 
-    (function initSiteNoticeModalFromDb() {
+    const reservationChangeNotice = document.getElementById('reservationChangeNotice');
+    if (reservationChangeNotice.open) {
+      reservationChangeNotice.addEventListener('close', initSiteNoticeModalFromDb, { once: true });
+    } else {
+      initSiteNoticeModalFromDb();
+    }
+
+    function initSiteNoticeModalFromDb() {
       var root = document.getElementById('siteNoticeModal');
       var titleEl = document.getElementById('siteNoticeModalTitle');
       var bodyEl = document.getElementById('siteNoticeModalBody');
@@ -1363,7 +1394,7 @@
           });
         })
         .catch(function () {});
-    })();
+    }
 
     (function initLandingFromDb() {
       var SLOT_WINDOWS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
