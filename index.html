@@ -231,7 +231,7 @@
     }
 
     #reservationChangeNotice {
-      width: min(96vw, clamp(520px, 58vh, 680px));
+      width: min(calc(100% - 16px), 880px);
       max-height: 94dvh;
       border: 2px solid #456482;
       border-radius: 12px;
@@ -240,9 +240,13 @@
     }
     #reservationChangeNotice::backdrop { background: rgba(15, 31, 50, .65); }
     #reservationChangeNotice[open] { display: flex; flex-direction: column; }
-    #reservationChangeNotice .notice-sheet { overflow: auto; overscroll-behavior: contain; }
-    #reservationChangeNotice img { display: block; width: 100%; height: auto; }
-    #reservationChangeNotice form { padding: 6px 12px 10px; text-align: right; }
+    #reservationChangeNotice .notice-sheet {
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: clamp(8px, 2vw, 24px);
+    }
+    #reservationChangeNotice img { display: block; width: 100%; max-width: 740px; height: auto; margin-inline: auto; }
+    #reservationChangeNotice form { flex: none; padding: 8px clamp(12px, 2vw, 24px) 12px; text-align: right; }
 
     .site-notice-modal-text {
       white-space: pre-wrap;
