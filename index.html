@@ -231,16 +231,18 @@
     }
 
     #reservationChangeNotice {
-      width: min(94vw, 860px);
+      width: min(96vw, clamp(520px, 58vh, 680px));
+      max-height: 94dvh;
       border: 0;
       border-radius: 12px;
-      padding: 16px;
+      padding: 0;
       color: #193453;
     }
     #reservationChangeNotice::backdrop { background: rgba(15, 31, 50, .65); }
-    #reservationChangeNotice h2 { font-size: 1.2rem; margin: 0 0 12px; }
-    #reservationChangeNotice object { display: block; width: 100%; height: 66vh; height: 66dvh; }
-    #reservationChangeNotice form { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    #reservationChangeNotice[open] { display: flex; flex-direction: column; }
+    #reservationChangeNotice .notice-sheet { overflow: auto; overscroll-behavior: contain; }
+    #reservationChangeNotice img { display: block; width: 100%; height: auto; }
+    #reservationChangeNotice form { padding: 6px 12px 10px; text-align: right; }
 
     .site-notice-modal-text {
       white-space: pre-wrap;
@@ -1149,13 +1151,12 @@
     </div>
   </div>
 
-  <dialog id="reservationChangeNotice" aria-labelledby="reservationChangeTitle">
-    <h2 id="reservationChangeTitle">계근대 환입 사전예약 방식 변경 안내</h2>
-    <object data="assets/reservation-change.pdf#view=FitH" type="application/pdf" aria-label="계근대 환입 사전예약 방식 변경 안내문">
-      <p>아래 ‘PDF 열기’를 눌러 안내문을 확인해 주세요.</p>
-    </object>
+  <dialog id="reservationChangeNotice" aria-label="계근대 환입 사전예약 방식 변경 안내">
+    <div class="notice-sheet" tabindex="0">
+      <img src="assets/reservation-change.png" width="1268" height="1844" alt="2026년 12월 14일부터 센터 담당자에게 전화로 사전예약해 주세요. 불용자재 계근대 062-260-5134, 폐변압기 062-260-5140 또는 5135.">
+      <a class="visually-hidden-focusable" href="assets/reservation-change.pdf">안내문 원본 읽기</a>
+    </div>
     <form method="dialog">
-      <a href="assets/reservation-change.pdf" target="_blank" rel="noopener">PDF 열기 (새 창)</a>
       <button type="submit" class="btn btn-primary" autofocus>닫기</button>
     </form>
   </dialog>
