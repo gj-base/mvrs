@@ -1,18 +1,1043 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>자재센터 예약 방법 변경 안내</title>
+  <title>자재센터 불용자재 환입차량 예약시스템</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
   <style>
-    body { margin: 0; background: #f3f4f5; }
-    main { max-width: 900px; margin: 0 auto; }
-    img { display: block; width: 100%; height: auto; }
+    :root {
+      --kepco-blue: #004795;
+      --kepco-orange: #ff6600;
+      --header-login-navy: #0a2342;
+      --header-login-navy-mid: #0f3560;
+    }
+    body { background-color: #f4f7f9; font-family: 'Pretendard', sans-serif; margin: 0; padding: 0; color: #333; }
+    
+    /* 1. 와이드 헤더: 전체 너비 확장 및 요소 배치 */
+    .top-header { 
+      background: white; 
+      border-bottom: 3px solid var(--kepco-blue); 
+      padding: 12px 4%; 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      width: 100%;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    
+    .header-left { display: flex; align-items: center; }
+    .kepco-logo { height: 35px; margin-right: 18px; }
+    .system-name { 
+      color: var(--kepco-blue); 
+      font-weight: 800; 
+      font-size: 1.35rem; 
+      margin: 0; 
+      border-left: 2px solid #eee; 
+      padding-left: 18px;
+    }
+    .system-name-link {
+      color: inherit;
+      text-decoration: none;
+    }
+    .system-name-link:hover { opacity: 0.88; }
+
+    .admin-link {
+      text-decoration: none;
+      color: #6c757d;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .admin-link:hover { color: var(--kepco-blue); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .header-nav-guest,
+    .header-nav-user {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    /* signup.html .btn-signup-submit 와 동일 톤 (헤더용 인라인 크기) */
+    .header-btn-login {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(180deg, var(--header-login-navy-mid) 0%, var(--header-login-navy) 100%);
+      color: #fff !important;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    }
+    .header-btn-login:hover {
+      color: #fff !important;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(10, 35, 66, 0.35);
+    }
+    .header-company-pill {
+      display: inline-block;
+      max-width: min(58vw, 320px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.35;
+      color: #0c2748;
+      background: linear-gradient(180deg, #f0f6fc 0%, #e8f0f8 100%);
+      border: 1px solid rgba(0, 71, 149, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+    }
+    .header-logout-btn {
+      cursor: pointer;
+      color: #6c757d;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      background: none;
+      padding: 0;
+      font-family: inherit;
+      transition: color 0.2s;
+    }
+    .header-logout-btn:hover { color: var(--kepco-blue); }
+
+    @media (max-width: 768px) {
+      .system-name { font-size: 1rem; padding-left: 10px; margin-left: 10px; }
+      .kepco-logo { height: 25px; }
+      .header-company-pill {
+        font-size: 0.82rem;
+        padding: 6px 11px;
+        max-width: min(50vw, 220px);
+      }
+    }
+
+    /* —— 메인 랜딩(대시보드형) —— */
+    html { scroll-behavior: smooth; }
+
+    /* 현장 안전수칙 이미지 모달 (booking.html과 동일) */
+    .safety-rules-modal-root {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .safety-rules-modal-root.is-open {
+      display: flex;
+    }
+    .safety-rules-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .safety-rules-modal-panel {
+      position: relative;
+      z-index: 1;
+      background: #fff;
+      border-radius: 16px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    .safety-rules-modal-head {
+      flex-shrink: 0;
+      padding: 14px 18px;
+      border-bottom: 1px solid #e8eef4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    }
+    .safety-rules-modal-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--kepco-blue);
+    }
+    .safety-rules-modal-close {
+      border: none;
+      background: #e2e8f0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #475569;
+    }
+    .safety-rules-modal-close:hover {
+      background: #cbd5e1;
+    }
+    .safety-rules-modal-body {
+      overflow-y: auto;
+      padding: 16px 18px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .safety-rules-modal-body .safety-rule-img-wrap {
+      margin-bottom: 14px;
+    }
+    .safety-rules-modal-body .safety-rule-img-wrap:last-of-type {
+      margin-bottom: 8px;
+    }
+    .safety-rules-modal-body img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .safety-rules-modal-body .safety-rule-caption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    .safety-rules-modal-footer {
+      flex-shrink: 0;
+      border-top: 1px solid #e8eef4;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      background: #fafbfc;
+    }
+
+    #reservationChangeNotice {
+      width: min(calc(100% - 16px), 880px);
+      max-height: 94dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 2px solid #456482;
+      border-radius: 12px;
+      padding: 0;
+      color: #193453;
+    }
+    #reservationChangeNotice::backdrop { background: rgba(15, 31, 50, .65); }
+    html:has(#reservationChangeNotice[open]),
+    body:has(#reservationChangeNotice[open]) { overflow: hidden; }
+    #reservationChangeNotice .notice-sheet {
+      padding: clamp(8px, 2vw, 24px);
+    }
+    #reservationChangeNotice img { display: block; width: 100%; max-width: 740px; height: auto; margin-inline: auto; }
+    #reservationChangeNotice form { padding: 8px clamp(12px, 2vw, 24px) 12px; text-align: right; }
+
+    .site-notice-modal-text {
+      white-space: pre-wrap;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: #333;
+      word-break: break-word;
+    }
+
+    /* 메인 공지 팝업: 공공기관·행정 안내 톤 (안전수칙 이미지 모달과 분리) */
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-backdrop {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-panel {
+      max-width: 720px;
+      border-radius: 0;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.12);
+      background: #fff;
+    }
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-head {
+      padding: 18px 24px 16px;
+      border-bottom: 2px solid var(--kepco-blue);
+      background: #f8fafc;
+      background-image: none;
+      align-items: flex-start;
+    }
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-head h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-head-meta {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-step {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #475569;
+      margin-left: 2px;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-close {
+      flex-shrink: 0;
+      margin-top: 1px;
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #334155;
+      background: #fff;
+      border: 1px solid #94a3b8;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1.2;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-close:hover {
+      background: #f1f5f9;
+      border-color: #64748b;
+      color: #0f172a;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-close:focus-visible {
+      outline: 2px solid var(--kepco-blue);
+      outline-offset: 2px;
+    }
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-body {
+      padding: 28px 24px 24px;
+      background: #fff;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-modal-text {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: #1e293b;
+      border-left: 3px solid #e2e8f0;
+      padding-left: 16px;
+      margin: 0;
+    }
+    #siteNoticeModal.site-notice-dialog .safety-rules-modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid #e2e8f0;
+      background: #f1f5f9;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-muted {
+      padding: 9px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #475569;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-muted:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-muted:focus-visible {
+      outline: 2px solid var(--kepco-blue);
+      outline-offset: 2px;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-primary {
+      padding: 10px 24px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--kepco-blue);
+      border: 1px solid #003d7a;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-primary:hover {
+      filter: brightness(1.05);
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-btn-primary:focus-visible {
+      outline: 2px solid #0ea5e9;
+      outline-offset: 2px;
+    }
+    #siteNoticeModal.site-notice-dialog .site-notice-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    .landing-hero {
+      position: relative;
+      min-height: min(52vh, 500px);
+      display: flex;
+      align-items: center;
+      padding: 44px 4% 52px;
+      overflow: hidden;
+    }
+    .landing-hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #3a4a5c;
+    }
+    .landing-hero-bg-panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background-repeat: no-repeat;
+      background-size: cover;
+      background-position: center;
+    }
+    /* 겹침은 좁게 + jj는 거의 전 폭 불투명, 맨 오른쪽 끝만 짧게 페더(본문이 가려져 보이지 않게) */
+    .landing-hero-bg-panel--jj {
+      left: 0;
+      width: calc(50% + clamp(10px, 1.4vw, 22px));
+      z-index: 2;
+      background-image: url('assets/kepco_jj3.png');
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 88%,
+        rgba(0, 0, 0, 0.92) 93%,
+        rgba(0, 0, 0, 0.45) 97%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 0%,
+        #000 88%,
+        rgba(0, 0, 0, 0.92) 93%,
+        rgba(0, 0, 0, 0.45) 97%,
+        transparent 100%
+      );
+      mask-mode: alpha;
+      -webkit-mask-size: 100% 100%;
+      mask-size: 100% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+    }
+    .landing-hero-bg-panel--gj {
+      right: 0;
+      width: calc(50% + clamp(10px, 1.4vw, 22px));
+      z-index: 1;
+      background-image: url('assets/kepco_gj3.png');
+    }
+    .landing-hero-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: linear-gradient(
+        105deg,
+        rgba(26, 54, 93, 0.9) 0%,
+        rgba(26, 54, 93, 0.76) 42%,
+        rgba(26, 54, 93, 0.58) 100%
+      );
+      pointer-events: none;
+    }
+    .landing-hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      width: 100%;
+      --landing-hero-copy-max: 640px;
+    }
+    .landing-hero-title {
+      color: #fff;
+      font-weight: 800;
+      font-size: clamp(1.55rem, 4vw, 2.35rem);
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+    }
+    .landing-hero-desc {
+      color: rgba(255, 255, 255, 0.92);
+      font-size: clamp(0.95rem, 2vw, 1.05rem);
+      line-height: 1.65;
+      max-width: var(--landing-hero-copy-max);
+      margin: 0 0 26px;
+    }
+    .landing-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .landing-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      color: #1a365d !important;
+      font-weight: 700;
+      padding: 14px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      border: none;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .landing-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      color: #0f2744 !important;
+    }
+    .landing-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      color: #fff !important;
+      font-weight: 700;
+      padding: 14px 22px;
+      border-radius: 10px;
+      text-decoration: none;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .landing-btn-outline:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: #fff;
+      color: #fff !important;
+    }
+    button.landing-btn-outline,
+    a.landing-btn-outline {
+      cursor: pointer;
+      font: inherit;
+      font-family: inherit;
+    }
+    .landing-hero-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      max-width: var(--landing-hero-copy-max);
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(15, 39, 68, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    .landing-hero-notice-icon {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .landing-weekly-wrap {
+      background: #f7fafc;
+      padding: 44px 4% 26px;
+    }
+    .landing-weekly-inner { max-width: 1120px; margin: 0 auto; }
+    .landing-weekly-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .landing-weekly-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #1a365d;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .landing-weekly-sub {
+      margin: 0;
+      color: #64748b;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .landing-legend {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .landing-legend li { display: flex; align-items: center; gap: 7px; }
+    .landing-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .landing-legend-dot.avail { background: #38a169; }
+    .landing-legend-dot.busy { background: #dd6b20; }
+    .landing-legend-dot.full { background: #e53e3e; }
+
+    .landing-weekly-cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 991px) {
+      .landing-weekly-cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 576px) {
+      .landing-weekly-cards { grid-template-columns: 1fr; }
+    }
+    .landing-week-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 14px;
+      box-shadow: 0 2px 14px rgba(26, 54, 93, 0.07);
+      border: 1px solid #e2e8f0;
+    }
+    .landing-week-card-head {
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: #1a365d;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .landing-week-card-branches {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      min-height: 3.5em;
+    }
+    .landing-week-status {
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+    .landing-week-status.avail { color: #38a169; }
+    .landing-week-status.busy { color: #dd6b20; }
+    .landing-week-status.full { color: #e53e3e; }
+    .landing-week-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #edf2f7;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .landing-week-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .landing-week-bar .bar-avail { background: #38a169; }
+    .landing-week-bar .bar-busy { background: #dd6b20; }
+    .landing-week-bar .bar-full { background: #e53e3e; }
+
+    .landing-extras {
+      padding: 22px 4% 40px;
+      background: #f1f5f9;
+    }
+    .landing-extras-inner { max-width: 1120px; margin: 0 auto; }
+    .landing-extras-row { align-items: stretch; }
+    .landing-extras-row > [class*="col-"] { display: flex; }
+    .landing-extras-row > [class*="col-"] > .landing-quick-panel,
+    .landing-extras-row > [class*="col-"] > .landing-info-panel {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .landing-quick-panel {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 24px rgba(26, 54, 93, 0.06);
+      padding: 22px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .landing-quick-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #1a365d;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 20px;
+      letter-spacing: -0.02em;
+    }
+    .landing-quick-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 22px;
+      align-items: start;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 767.98px) {
+      .landing-quick-split {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+    }
+    .landing-quick-select-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-self: start;
+      gap: 0;
+      min-width: 0;
+    }
+    .landing-quick-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .landing-branch-select {
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-weight: 600;
+      padding: 12px 14px;
+    }
+    .landing-quick-hint {
+      font-size: 0.8rem;
+      font-style: italic;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin: 12px 0 0;
+    }
+    .landing-finder-card {
+      background: linear-gradient(165deg, #f1f5f9 0%, #e8edf3 100%);
+      border: 1px solid #d8dee9;
+      border-radius: 12px;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .landing-finder-next {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.05em;
+      margin: 0;
+    }
+    .landing-finder-date-line {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 0;
+    }
+    .landing-finder-badge-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .landing-finder-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .landing-finder-badge.ok {
+      background: #c6f6d5;
+      color: #22543d;
+    }
+    .landing-finder-badge.warn {
+      background: #feebc8;
+      color: #7c2d12;
+    }
+    .landing-finder-badge.no {
+      background: #fed7d7;
+      color: #822727;
+    }
+    .landing-finder-capacity {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .landing-finder-capacity-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .landing-finder-capacity-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #1e293b;
+      letter-spacing: -0.02em;
+    }
+    .landing-finder-bar-wrap {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .landing-finder-bar-wrap > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--kepco-blue);
+      transition: width 0.35s ease;
+    }
+    .landing-finder-bar-wrap > span.bar-avail { background: #38a169; }
+    .landing-finder-bar-wrap > span.bar-busy { background: #dd6b20; }
+    .landing-finder-bar-wrap > span.bar-full { background: #e53e3e; }
+    .landing-finder-book {
+      margin-top: auto;
+      align-self: flex-end;
+      background: #1a365d;
+      color: #fff !important;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      border: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .landing-finder-book:hover {
+      background: #0f2744;
+      color: #fff !important;
+      transform: translateY(-1px);
+    }
+
+    .landing-finder-slots {
+      margin: 0;
+      padding-top: 8px;
+      border-top: 1px solid #d8dee9;
+      flex: 0 0 auto;
+    }
+    .landing-finder-slot-line {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 0;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+    .landing-finder-slot-line .landing-finder-slot-prefix {
+      font-weight: 800;
+      color: #475569;
+      margin-right: 4px;
+    }
+    .landing-finder-slot-empty {
+      font-size: 0.78rem;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .landing-info-panel {
+      background: linear-gradient(180deg, #eef2f7 0%, #e6ebf3 100%);
+      border: 1px solid #d5dde8;
+      border-radius: 14px;
+      padding: 22px 20px 20px;
+      box-shadow: 0 2px 16px rgba(26, 54, 93, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 0;
+    }
+    .landing-hours-block {
+      flex: 0 0 auto;
+    }
+    .landing-hours-divider {
+      height: 1px;
+      background: #c5d0e0;
+      margin: 18px 0;
+      opacity: 0.85;
+    }
+    .landing-support-block {
+      flex: 0 0 auto;
+    }
+    .landing-hours-title,
+    .landing-support-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #1a365d;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .landing-hours-block p {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .landing-hours-block p:last-of-type { margin-bottom: 0; }
+    .landing-hours-closed {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #e53e3e;
+      margin: 12px 0 0;
+    }
+    .landing-support-card {
+      background: #fff;
+      border: 1px solid #dce3ee;
+      border-radius: 10px;
+      padding: 14px 16px 14px;
+      margin-top: 2px;
+    }
+    .landing-support-card-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+    }
+    .landing-support-card-phone {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1a365d;
+      letter-spacing: -0.02em;
+    }
+    .landing-support-card-note {
+      margin: 0;
+      font-size: 0.82rem;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .landing-lookup-strip {
+      background: linear-gradient(180deg, #e8f1fb 0%, #eef4fb 100%);
+      border-top: 1px solid #dbeafe;
+      border-bottom: 1px solid #dbeafe;
+      padding: 28px 4%;
+    }
+    .landing-lookup-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .landing-lookup-strip h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--kepco-blue);
+      margin: 0 0 8px;
+    }
+    .landing-lookup-strip p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #475569;
+      line-height: 1.6;
+      max-width: 800px;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <img src="assets/reservation-change.png" width="1268" height="1844" alt="2026년 12월 14일부터 센터 담당자에게 전화로 사전예약해 주세요. 불용자재 계근대 062-260-5134, 폐변압기 062-260-5140 또는 5135.">
-  </main>
+<div id="landing">
+
+  <header class="top-header">
+    <div class="header-left">
+      <img src="https://lh3.googleusercontent.com/d/196cwAcdh72FSYj38Lj5g9mS2rSZ12vXQ" class="kepco-logo" alt="KEPCO">
+      <h1 class="system-name"><a href="#reservationChangeNotice" class="system-name-link">자재센터 불용자재 환입차량 예약시스템</a></h1>
+    </div>
+    <div class="header-actions" id="headerAuthRoot">
+      <div class="header-nav-guest" id="headerNavGuest">
+        <a href="#reservationChangeNotice" class="header-btn-login">로그인</a>
+        <a href="#reservationChangeNotice" class="admin-link"><span>🔒 관리자 인증</span></a>
+      </div>
+      <div class="header-nav-user" id="headerNavUser" hidden>
+        <span class="header-company-pill" id="headerCompanyDisplay" title=""></span>
+        <a href="#reservationChangeNotice" class="admin-link">📅 예약 신청</a>
+        <a href="#reservationChangeNotice" class="admin-link">📋 내 예약</a>
+        <button type="button" class="header-logout-btn" id="headerLogoutBtn">로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="landing-hero" aria-label="시스템 소개">
+    <div class="landing-hero-bg" aria-hidden="true">
+      <div class="landing-hero-bg-panel landing-hero-bg-panel--jj"></div>
+      <div class="landing-hero-bg-panel landing-hero-bg-panel--gj"></div>
+    </div>
+    <div class="landing-hero-inner">
+      <h2 class="landing-hero-title">자재센터 불용자재 환입차량 예약시스템</h2>
+      <p class="landing-hero-desc">
+        불용자재 환입 일정을 사전에 예약하고, 확정 결과를 메일로 안내합니다. 현장 혼잡을 줄이고 안전한 하역 환경 조성을 위해
+        배정된 시간을 준수해 주시기 바랍니다.
+      </p>
+      <div class="landing-hero-actions">
+        <a class="landing-btn-primary" href="#reservationChangeNotice"><span aria-hidden="true">📋</span> 예약 방법 변경 안내</a>
+        <button type="button" class="landing-btn-outline" id="openLandingSafetyRulesModal" aria-haspopup="dialog">
+          <span aria-hidden="true">📋</span> 현장 안전수칙 확인하기
+        </button>
+        <a class="landing-btn-outline" id="downloadUserManualBtn" href="#reservationChangeNotice">
+          <span aria-hidden="true">📘</span> 사용자 매뉴얼
+        </a>
+        <a class="landing-btn-outline" id="downloadRequiredDocsBtn" href="#reservationChangeNotice">
+          <span aria-hidden="true">📑</span> 구비서류 안내문
+        </a>
+      </div>
+      <div class="landing-hero-notice">
+        <span class="landing-hero-notice-icon" aria-hidden="true">i</span>
+        <div>
+          <strong style="display:block;margin-bottom:4px;">온라인 예약 종료</strong>
+          예약 방법 변경 안내문에서 전화 예약 방법을 확인해 주세요.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+<dialog id="reservationChangeNotice" aria-label="계근대 환입 사전예약 방식 변경 안내">
+    <div class="notice-sheet" tabindex="-1" autofocus>
+      <img src="assets/reservation-change.png" width="1268" height="1844" alt="2026년 12월 14일부터 센터 담당자에게 전화로 사전예약해 주세요. 불용자재 계근대 062-260-5134, 폐변압기 062-260-5140 또는 5135.">
+    </div>
+    <form method="dialog">
+      <button type="submit" class="btn btn-primary">닫기</button>
+    </form>
+  </dialog>
+  <script>
+    const notice = document.getElementById('reservationChangeNotice');
+    const openNotice = () => notice.showModal();
+    document.getElementById('landing').addEventListener('click', (event) => {
+      if (event.target.closest('a, button')) {
+        event.preventDefault();
+        openNotice();
+      }
+    });
+    openNotice();
+  </script>
 </body>
 </html>
