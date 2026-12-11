@@ -247,7 +247,6 @@
       padding: clamp(8px, 2vw, 24px);
     }
     #reservationChangeNotice img { display: block; width: 100%; max-width: 740px; height: auto; margin-inline: auto; }
-    #reservationChangeNotice form { padding: 8px clamp(12px, 2vw, 24px) 12px; text-align: right; }
 
     .site-notice-modal-text {
       white-space: pre-wrap;
@@ -965,7 +964,7 @@
   </style>
 </head>
 <body>
-<div id="landing">
+<div id="landing" inert>
 
   <header class="top-header">
     <div class="header-left">
@@ -1020,24 +1019,15 @@
   </section>
 
   </div>
-<dialog id="reservationChangeNotice" aria-label="계근대 환입 사전예약 방식 변경 안내">
+<dialog closedby="none" id="reservationChangeNotice" aria-label="계근대 환입 사전예약 방식 변경 안내">
     <div class="notice-sheet" tabindex="-1" autofocus>
       <img src="assets/reservation-change.png" width="1268" height="1844" alt="2026년 12월 14일부터 센터 담당자에게 전화로 사전예약해 주세요. 불용자재 계근대 062-260-5134, 폐변압기 062-260-5140 또는 5135.">
     </div>
-    <form method="dialog">
-      <button type="submit" class="btn btn-primary">닫기</button>
-    </form>
   </dialog>
   <script>
     const notice = document.getElementById('reservationChangeNotice');
-    const openNotice = () => notice.showModal();
-    document.getElementById('landing').addEventListener('click', (event) => {
-      if (event.target.closest('a, button')) {
-        event.preventDefault();
-        openNotice();
-      }
-    });
-    openNotice();
+    notice.addEventListener('cancel', event => event.preventDefault());
+    notice.showModal();
   </script>
 </body>
 </html>
